@@ -1,20 +1,104 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import React, { useState } from 'react'
+import { consultarProbabilidades } from './helpers/ConsultasApi'
+import ItemPaisProbabilidad from './components/ItemPaisProbabilidad'
+import { Probabilidad } from './model/Tipos'
+
 
 export default function App() {
+const endpoint = `https://api.nationalize.io/`
+const [nombre,setNombre] = useState("")
+const [listaProbabilidades,setListaProbabilidades] = useState<Array<Probabilidad>>([])
+function validarNombre():boolean{
+  return nombre.trim() !== ""
+}
+ 
+function botonPulsado(){
+  if(validarNombre()){
+  consultarProbabilidades(nombre)
+  .then( respuesta => setListaProbabilidades(respuesta))
+  .catch( error => Alert.alert("Error",error.toString()))
+  }else{
+    Alert.alert("Error","El nombre no puede quedarse vacío")
+  }
+}
+
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
+    <View style={styles.contenedorPrincipal}>
+      <View style={styles.fila}>
+        <TextInput placeholder={"Introduce tu nombre"} 
+        style={styles.cuadroTexto} 
+        placeholderTextColor= {"#9CA3AF"}
+        value={nombre}
+        onChangeText={setNombre} />
+        <Pressable
+          onPress={botonPulsado} 
+          style={ ({pressed})  => pressed?styles.botonPresionado : styles.boton } >
+          <Text style={styles.textoBoton}>Consultar</Text>
+        </Pressable>
+      </View>
+      <FlatList
+      data={listaProbabilidades}
+      renderItem={ItemPaisProbabilidad}
+      keyExtractor={ item => item.country_id}
+     ListEmptyComponent={() => (
+        <Text style={{margin: "auto"}}>No se han encontrado resultados</Text>
+      )}
+    />
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+  contenedorPrincipal:{
+    flex:1,
+    backgroundColor:"#f3f4f6"
   },
-});
+
+  cuadroTexto:{
+    flex:1,
+    backgroundColor:"#fff",
+    paddingVertical:12,
+    paddingHorizontal:16,
+    borderRadius:8,
+    borderColor:"#d1D5DB",
+    borderWidth:1,
+    fontSize:16,
+    color:"#111827"
+  },
+
+  fila: {
+    flex:1,
+    flexDirection:"row",
+    justifyContent:"center",
+    alignItems:"center",
+    padding:20,
+    columnGap:20,
+    maxHeight:200
+  },
+
+  textoBoton: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight:"600"
+
+  },
+
+  boton: {
+    backgroundColor: "#2563E8",
+    paddingVertical:14,
+    paddingHorizontal:32,
+    borderRadius:8,
+    alignItems:"center"
+  },
+
+  botonPresionado: {
+    paddingVertical:14,
+    paddingHorizontal:32,
+    borderRadius:8,
+    alignItems:"center",
+    backgroundColor:"#1E40AF",
+    opacity: 0.85
+  }
+})
